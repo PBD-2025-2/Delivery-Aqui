@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # delivery_aqui_app
 
 A new Flutter project.
@@ -15,3 +16,7 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+=======
+# MOBILE-2026.2: Delivery-Aqui
+Aplicativo de delivery multi-loja com três perfis no mesmo app: cliente, loja e entregador.
+>>>>>>> 15669b8387559326cc3989f9f2c0eb24c4476361
