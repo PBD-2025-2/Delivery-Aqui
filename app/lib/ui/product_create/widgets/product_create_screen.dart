@@ -6,9 +6,11 @@ import 'package:app/ui/core/themes/app_colors.dart';
 import 'package:app/utils/validators.dart';
 import 'package:app/ui/core/ui/app_text.field.dart';
 import 'package:app/ui/core/ui/create_header.dart';
+import 'package:app/ui/product_extras/widgets/product_extras_screen.dart';
+import 'package:app/ui/product_create/view_models/product_create_viewmodel.dart';
+import 'package:app/data/repositories/product_repository.dart';
 
 import './product_photo_field.dart';
-
 
 class ProductCreateScreen extends StatefulWidget {
   const ProductCreateScreen({super.key});
@@ -18,6 +20,7 @@ class ProductCreateScreen extends StatefulWidget {
 }
 
 class _ProductCreateScreenState extends State<ProductCreateScreen> {
+  late final ProductCreateViewModel _viewModel;
   final _formKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
@@ -32,28 +35,53 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _viewModel = ProductCreateViewModel(ProductRepository());
+  }
+
+  @override
   void dispose() {
+    _viewModel.dispose();
+
     _nameController.dispose();
     _descriptionController.dispose();
     _salePriceController.dispose();
     _costPriceController.dispose();
+
     super.dispose();
   }
 
-  void _nextStep() {
+  Future<void> _nextStep() async {
     if (!_formKey.currentState!.validate()) return;
 
-    FocusScope.of(context).unfocus();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Informações básicas validadas!')),
+    final product = await _viewModel.createProduct(
+      storeId: 9, // Substituir pelo ID real da loja
+      categoryId: 11, // Substituir pela categoria selecionada
+      name: _nameController.text.trim(),
+      description: _descriptionController.text.trim(),
+      photo: null,
+      salePrice: double.parse(_salePriceController.text.replaceAll(',', '.')),
+      costPrice: double.parse(_costPriceController.text.replaceAll(',', '.')),
     );
 
-    debugPrint('Foto: ${_productImage?.path}');
-    debugPrint('Nome: ${_nameController.text}');
-    debugPrint('Descrição: ${_descriptionController.text}');
-    debugPrint('Preço de venda: ${_salePriceController.text}');
-    debugPrint('Preço de custo: ${_costPriceController.text}');
+    if (!mounted) return;
+
+    if (product == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_viewModel.error ?? 'Erro ao cadastrar produto.'),
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductExtrasScreen(productId: product.id),
+      ),
+    );
   }
 
   @override
@@ -119,8 +147,9 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
                   label: 'Preço de venda *',
                   hint: 'R\$ 0,00',
                   icon: Icons.monetization_on_outlined,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: _priceFormatters,
                   validator: Validators.price,
                 ),
@@ -130,8 +159,9 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
                   label: 'Preço de custosss *',
                   hint: 'R\$ 0,00',
                   icon: Icons.monetization_on_outlined,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: _priceFormatters,
                   validator: Validators.price,
                 ),
@@ -140,7 +170,7 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: _nextStep,
+                    onPressed: _viewModel.isLoading ? null : _nextStep,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
@@ -149,13 +179,15 @@ class _ProductCreateScreenState extends State<ProductCreateScreen> {
                         borderRadius: BorderRadius.circular(30),
                       ),
                     ),
-                    child: const Text(
-                      'Próximo',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: _viewModel.isLoading
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : const Text(
+                            'Próximo',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                 ),
               ],
